@@ -122,3 +122,23 @@ img { max-width: 100%; display: block; }
   .about-body, .contact-wrap { grid-template-columns: 1fr; gap: 30px; }
   .story-item { grid-template-columns: 1fr; gap: 6px; }
 }
+
+/* ===== 모션 (아임웹 시안 값 기준) ===== */
+@keyframes agongFadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: none; } }
+.hero-inner > * { animation: agongFadeIn 1.2s cubic-bezier(.22, 1, .36, 1) both; }
+.hero-inner > :nth-child(1) { animation-delay: .1s; }
+.hero-inner > :nth-child(2) { animation-delay: .3s; }
+.hero-inner > :nth-child(3) { animation-delay: .5s; }
+.hero-inner > :nth-child(4) { animation-delay: .5s; }
+.hero-inner > :nth-child(5) { animation-delay: .7s; }
+.hero-inner > :nth-child(6) { animation-delay: .9s; }
+
+/* 스크롤하면 나타나는 효과: JS가 .reveal 을 붙이고, 화면에 들어오면 .in 추가 */
+.reveal { opacity: 0; transform: translateY(36px); transition: opacity 1s ease, transform 1s cubic-bezier(.22, 1, .36, 1); }
+.reveal.fade { transform: none; transition-duration: 1.4s; }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-inner > * { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}

@@ -114,3 +114,20 @@
     }
   }
 })();
+
+// ---- 스크롤 등장 효과 (IntersectionObserver) ----
+(function () {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  const targets = document.querySelectorAll(
+    ".intro h2, .slider-wrap, .masonry .card, .page-head, .filters, .about-body > *, .story-item, .contact-wrap > *, .detail > *"
+  );
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+  targets.forEach((el, i) => {
+    el.classList.add("reveal");
+    if (el.matches(".slider-wrap")) el.classList.add("fade");
+    if (el.matches(".masonry .card")) el.style.transitionDelay = (Array.prototype.indexOf.call(el.parentNode.children, el) % 3) * 0.12 + "s";
+    io.observe(el);
+  });
+})();
