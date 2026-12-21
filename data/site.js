@@ -15,20 +15,23 @@ window.SITE = {
     {
       href: "art.html", label: "ART",
       sub: [
-        { href: "space.html?g=EXHIBITION", label: "Exhibition · 설치" },
-        { href: "space.html?g=ARTWORK", label: "Artwork · 작품 · 설치" },
+        { href: "project.html?g=EXHIBITION", label: "Exhibition · 설치" },
+        { href: "project.html?g=ARTWORK", label: "Artwork · 작품 · 설치" },
       ],
     },
     {
       href: "space.html", label: "SPACE",
       sub: [
-        { href: "space.html?g=HEALING%20SPACE", label: "Healing Space · 치유 공간" },
-        { href: "space.html?g=LIVING%20SPACE", label: "Living Space · 주거 공간" },
-        { href: "space.html?g=ART%20SPACE", label: "Art Space · 예술 공간" },
+        { href: "project.html?g=HEALING%20SPACE", label: "Healing Space · 치유 공간" },
+        { href: "project.html?g=LIVING%20SPACE", label: "Living Space · 주거 공간" },
+        { href: "project.html?g=ART%20SPACE", label: "Art Space · 예술 공간" },
       ],
     },
     { href: "story.html", label: "STORY" },
   ],
+
+  // 홈 하단 갤러리(SELECTED PROJECTS) 순서: 아임웹과 같은 사진 순서. id는 눌렀을 때 이동할 프로젝트
+  home_gallery: [{"image": "images/uploads/ewha-bookstore/05.jpg", "id": "ewha-bookstore"}, {"image": "images/uploads/joseon-art-wall/02.jpg", "id": "joseon-art-wall"}, {"image": "images/uploads/signage-cerebro/09.jpg", "id": "signage-cerebro"}, {"image": "images/uploads/hommage-clinic/25.jpg", "id": "hommage-clinic"}, {"image": "images/uploads/leaders-derma/09.jpg", "id": "leaders-derma"}, {"image": "images/uploads/mapo-riverpark/10.jpg", "id": "mapo-riverpark"}, {"image": "images/uploads/singil-estium/13.jpg", "id": "singil-estium"}, {"image": "images/uploads/mapo-welstream/08.jpg", "id": "mapo-welstream"}, {"image": "images/uploads/lausanne-booth/06.jpg", "id": "lausanne-booth"}, {"image": "images/uploads/mother-baby/10.jpg", "id": "mother-baby"}, {"image": "images/uploads/dongdaemun-archive/08.jpg", "id": "dongdaemun-archive"}],
 
   hero: {
     eyebrow: "AGONG | ART + SPACE",

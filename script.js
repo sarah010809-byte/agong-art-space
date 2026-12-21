@@ -73,10 +73,11 @@
     </div>`;
 
   // ================= 공통 조각 =================
+  const groupHref = (p) => `project.html?g=${encodeURIComponent(p.category)}#${encodeURIComponent(p.id)}`;
   const thumb = (p) => ((p.image || (p.images || [])[0]) ? `<img src="${esc(p.image || p.images[0])}" alt="${esc(p.title_ko)}" loading="lazy">` : `<div class="ph">${esc(p.title_en || p.title_ko)}</div>`);
   // 마우스를 올리면 어두운 막과 제목이 나타남 (아임웹 갤러리와 동일), 터치 기기에서는 제목을 아래에 표시
   const card = (p) => `
-    <a class="card" href="project.html?id=${encodeURIComponent(p.id)}">
+    <a class="card" href="${groupHref(p)}">
       ${thumb(p)}
       <div class="ov"><b>${esc(p.title_ko)}</b><span>${esc(p.category)} · ${esc(p.year)}</span></div>
       <div class="meta"><b>${esc(p.title_ko)}</b><span>${esc(p.category)} · ${esc(p.year)}</span></div>
@@ -94,14 +95,14 @@
     const params = new URLSearchParams(location.search);
     const g = params.get("g"); // 메뉴 하위 항목(category)으로 들어온 경우
     const row = (p) => {
-      const imgs = (p.images && p.images.length ? p.images : [null, null, null]).map((src) => (src ? `<img src="${esc(src)}" alt="${esc(p.title_ko)}" loading="lazy">` : `<div class="ph"></div>`)).join("");
+      const imgs = (p.list && p.list.length ? p.list : (p.images && p.images.length ? p.images.slice(0, 3) : [null, null, null])).map((src) => (src ? `<img src="${esc(src)}" alt="${esc(p.title_ko)}" loading="lazy">` : `<div class="ph"></div>`)).join("");
       return `<article class="proj-item">
         <div class="proj-text">
           <span class="year">${esc(p.year)}</span>
           <h2>${esc(p.title_ko)}</h2>
           <span class="en">${esc(p.title_en)}</span>
           <p>${nl(p.desc_ko)}</p>
-          <a class="more" href="project.html?id=${encodeURIComponent(p.id)}">VIEW MORE →</a>
+          <a class="more" href="${groupHref(p)}">VIEW MORE →</a>
         </div>
         <div class="proj-images">${imgs}</div>
       </article>`;
@@ -187,7 +188,9 @@
       <div class="wm">${wm ? `<img src="${esc(wm)}" alt="">` : `<span>AGONG</span>`}</div>
       <h3>${esc(a.title_ko)}</h3>
       <p>${esc(a.body_ko)}</p>`;
-    $("#gallery").innerHTML = P.map(card).join("");
+    // 홈 갤러리: 아임웹과 같은 사진 순서 (site.js 의 home_gallery), 없으면 프로젝트 순서
+    const hg = (S.home_gallery || []).map((h) => { const p = P.find((x) => x.id === h.id); return p ? { ...p, image: h.image } : null; }).filter(Boolean);
+    $("#gallery").innerHTML = (hg.length ? hg : P).map(card).join("");
   }
 
   if (page === "about") {
@@ -205,21 +208,54 @@
       <div class="story-item"><div class="d">${esc(s.date)}</div><div><h3>${esc(s.title_ko)}</h3><p>${esc(s.summary_ko)}</p></div></div>`).join("");
   }
 
+  // 프로젝트 그룹 페이지 (아임웹 /29·/30·/31·/28·/Exhibition 과 같은 양식):
+  // 프로젝트마다 연도·제목·영문·크레딧 + 4열 사진 격자, 사진을 누르면 크게 보임
   if (page === "project") {
-    const id = new URLSearchParams(location.search).get("id");
-    const p = P.find((x) => x.id === id) || P[0];
-    if (p) {
-      document.title = `${p.title_ko} — ${S.name}`;
-      const imgs = [p.image, ...(p.images || [])].filter(Boolean);
-      const inArt = false;
-      $("#detail").innerHTML = `
-        <div class="cat">${esc(p.category)}</div>
-        <h1>${esc(p.title_ko)}</h1>
-        <div class="yr">${esc(p.title_en)} · ${esc(p.year)}</div>
-        <div class="desc">${esc(p.desc_ko)}</div>
-        <div class="imgs">${imgs.length ? imgs.map((i) => `<img src="${esc(i)}" alt="">`).join("") : `<div class="ph">IMAGE</div>`}</div>
-        <a class="back" href="${inArt ? "art.html" : "space.html"}">← BACK TO ${inArt ? "ART" : "SPACE"}</a>`;
-    }
+    const g = new URLSearchParams(location.search).get("g");
+    let list = P.filter((p) => p.category === g);
+    if (!list.length) list = P.slice();
+    document.title = `${g || "PROJECTS"} — ${S.name}`;
+    const gallery = (p) => {
+      const imgs = p.images && p.images.length ? p.images : [];
+      return imgs.length
+        ? imgs.map((src, i) => `<button type="button" class="gi" data-p="${esc(p.id)}" data-i="${i}"><img src="${esc(src)}" alt="${esc(p.title_ko)}" loading="lazy"></button>`).join("")
+        : Array(8).fill(`<div class="gi"><div class="ph"></div></div>`).join("");
+    };
+    $("#detail").innerHTML = list.map((p) => `
+      <section class="pg" id="${esc(p.id)}">
+        <div class="pg-head">
+          <p class="year">${esc(p.year)}</p>
+          <h2>${esc(p.title_ko)}</h2>
+          <p class="en">${esc(p.title_en)}</p>
+          <p class="credit">${esc(p.credit || "")}</p>
+        </div>
+        <div class="pg-grid">${gallery(p)}</div>
+      </section>`).join("");
+    // 라이트박스
+    const lb = document.createElement("div");
+    lb.className = "lightbox";
+    lb.innerHTML = `<button class="lb-close" aria-label="close"></button><button class="lb-prev" aria-label="prev"></button><img alt=""><button class="lb-next" aria-label="next"></button><span class="lb-count"></span>`;
+    document.body.appendChild(lb);
+    let cur = { p: null, i: 0 };
+    const show = (pid, i) => {
+      const p = P.find((x) => x.id === pid); const n = p.images.length;
+      cur = { p, i: (i + n) % n };
+      $("img", lb).src = p.images[cur.i];
+      $(".lb-count", lb).textContent = `${cur.i + 1} / ${n}`;
+      lb.classList.add("open");
+    };
+    document.querySelectorAll(".gi[data-p]").forEach((b) => b.addEventListener("click", () => show(b.dataset.p, +b.dataset.i)));
+    $(".lb-close", lb).onclick = () => lb.classList.remove("open");
+    $(".lb-prev", lb).onclick = () => show(cur.p.id, cur.i - 1);
+    $(".lb-next", lb).onclick = () => show(cur.p.id, cur.i + 1);
+    lb.addEventListener("click", (e) => { if (e.target === lb) lb.classList.remove("open"); });
+    document.addEventListener("keydown", (e) => {
+      if (!lb.classList.contains("open")) return;
+      if (e.key === "Escape") lb.classList.remove("open");
+      if (e.key === "ArrowLeft") show(cur.p.id, cur.i - 1);
+      if (e.key === "ArrowRight") show(cur.p.id, cur.i + 1);
+    });
+    if (location.hash) setTimeout(() => { const el = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (el) el.scrollIntoView(); }, 50);
   }
 
   if (page === "contact") {
@@ -246,7 +282,7 @@
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
     }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
     document.querySelectorAll(
-      ".intro h2, .slider-wrap, .home-about, .masonry .card, .page-head, .proj-head, .proj-filters, .proj-item, .af-left, .af-right, .about-body > *, .story-item, .contact-wrap > *, .detail > *"
+      ".intro h2, .slider-wrap, .home-about, .masonry .card, .page-head, .proj-head, .proj-filters, .proj-item, .af-left, .af-right, .about-body > *, .story-item, .contact-wrap > *, .pg-head"
     ).forEach((el) => {
       if (el.classList.contains("reveal")) return;
       el.classList.add("reveal");
