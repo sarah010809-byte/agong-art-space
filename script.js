@@ -1,37 +1,142 @@
-// 아공 사이트 공통 스크립트: 메뉴/푸터 생성 + 페이지별 렌더링
+// 아공 사이트 공통 스크립트: 헤더(햄버거 패널)·푸터 생성 + 페이지별 렌더링 + 슬라이더 + 스크롤 효과
 // 데이터는 data/site.js, data/projects.js 에서 읽습니다.
 (function () {
   const S = window.SITE || {};
   const P = window.PROJECTS || [];
   const ST = window.STORIES || [];
   const page = document.body.dataset.page;
-  const $ = (s) => document.querySelector(s);
+  const $ = (s, r = document) => r.querySelector(s);
   const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const file = location.pathname.split("/").pop() || "index.html";
+  const logoHtml = (src, cls) => (src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(S.name)}">` : `<span class="${cls} logo-text">${esc(S.name)}</span>`);
 
-  // ---- header / footer ----
-  const logo = S.logo_image ? `<img src="${esc(S.logo_image)}" alt="${esc(S.name)}">` : esc(S.name);
+  // ================= 헤더 + 오른쪽 슬라이드 메뉴 =================
   $("#site-header").innerHTML = `
     <div class="header-inner">
-      <a href="index.html" class="logo">${logo}</a>
-      <nav class="nav" id="nav">${(S.nav || []).map((n) => `<a href="${n.href}" class="${n.href === file ? "current" : ""}">${n.label}</a>`).join("")}</nav>
-      <button class="menu-btn" id="menuBtn" aria-label="menu"><span></span><span></span><span></span></button>
+      <a href="index.html" class="logo" aria-label="${esc(S.name)}">${logoHtml(S.logo_image, "logo-img")}</a>
+      <button class="menu-btn" id="menuBtn" aria-label="menu" aria-expanded="false"><span></span><span></span><span></span></button>
     </div>`;
-  $("#menuBtn").addEventListener("click", () => $("#nav").classList.toggle("open"));
-  $("#site-footer").innerHTML = `
-    <nav>${(S.nav || []).map((n) => `<a href="${n.href}">${n.label}</a>`).join("")}<a href="contact.html">CONTACT</a></nav>
-    <div>${esc(S.footer?.copyright)}</div>`;
 
-  // ---- helpers ----
+  const menuItems = (S.nav || []).map((n) => {
+    const hasSub = n.sub && n.sub.length;
+    return `<li class="depth-1${hasSub ? " has-sub" : ""}">
+      <a href="${n.href}" class="${n.href === file ? "current" : ""}">${esc(n.label)}${hasSub ? '<i class="caret"></i>' : ""}</a>
+      ${hasSub ? `<ul class="depth-2">${n.sub.map((s) => `<li><a href="${s.href}">${esc(s.label)}</a></li>`).join("")}</ul>` : ""}
+    </li>`;
+  }).join("");
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="menu-backdrop" id="menuBackdrop"></div>
+    <aside class="menu-panel" id="menuPanel" aria-hidden="true">
+      <button class="menu-close" id="menuClose" aria-label="close"></button>
+      <a href="index.html" class="panel-logo">${logoHtml(S.logo_white_image, "panel-logo-img")}</a>
+      <ul class="panel-nav">${menuItems}</ul>
+    </aside>`);
+
+  const panel = $("#menuPanel"), backdrop = $("#menuBackdrop"), btn = $("#menuBtn");
+  const setMenu = (open) => {
+    panel.classList.toggle("open", open);
+    backdrop.classList.toggle("open", open);
+    document.body.classList.toggle("menu-open", open);
+    btn.setAttribute("aria-expanded", open);
+    panel.setAttribute("aria-hidden", !open);
+  };
+  btn.addEventListener("click", () => setMenu(true));
+  $("#menuClose").addEventListener("click", () => setMenu(false));
+  backdrop.addEventListener("click", () => setMenu(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+  // ART / SPACE 는 눌러서 하위 메뉴를 펼침 (하위 항목을 눌러야 이동)
+  panel.querySelectorAll(".has-sub > a").forEach((a) =>
+    a.addEventListener("click", (e) => { e.preventDefault(); a.parentElement.classList.toggle("open"); })
+  );
+
+  // ================= 푸터 =================
+  const F = S.footer || {};
+  $("#site-footer").innerHTML = `
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a href="index.html">${logoHtml(S.logo_image, "footer-logo")}</a>
+          <p>${esc(F.tagline_ko)}</p>
+        </div>
+        <nav class="footer-nav">${(S.nav || []).map((n) => `<a href="${n.href}">${esc(n.label)}</a>`).join("")}</nav>
+      </div>
+      <div class="footer-bottom">
+        <span>${esc(F.copyright)}</span>
+        <span class="footer-legal"><a href="${esc(F.terms_href || "#")}">Terms of Use</a><i></i><a href="${esc(F.privacy_href || "#")}">Privacy</a></span>
+      </div>
+    </div>`;
+
+  // ================= 공통 조각 =================
   const thumb = (p) => (p.image ? `<img src="${esc(p.image)}" alt="${esc(p.title_ko)}" loading="lazy">` : `<div class="ph">${esc(p.title_en || p.title_ko)}</div>`);
+  // 마우스를 올리면 어두운 막과 제목이 나타남 (아임웹 갤러리와 동일), 터치 기기에서는 제목을 아래에 표시
   const card = (p) => `
     <a class="card" href="project.html?id=${encodeURIComponent(p.id)}">
       ${thumb(p)}
+      <div class="ov"><b>${esc(p.title_ko)}</b><span>${esc(p.category)} · ${esc(p.year)}</span></div>
       <div class="meta"><b>${esc(p.title_ko)}</b><span>${esc(p.category)} · ${esc(p.year)}</span></div>
     </a>`;
   const head = (kicker, title) => `<div class="page-head"><div class="kicker">${esc(kicker)}</div><h1>${esc(title)}</h1></div>`;
 
-  // ---- pages ----
+  // 필터 있는 목록 페이지 (ART / SPACE)
+  const filteredList = (conf, kicker) => {
+    $("#head").innerHTML = head(kicker, conf.headline);
+    const fs = conf.filters || ["ALL"];
+    const allowed = fs.filter((f) => f !== "ALL");
+    const base = P.filter((p) => allowed.includes(p.category));
+    const render = (f) => {
+      $("#gallery").innerHTML = base.filter((p) => f === "ALL" || p.category === f).map(card).join("");
+      document.querySelectorAll(".filters button").forEach((b) => b.classList.toggle("active", b.dataset.f === f));
+      initReveal();
+    };
+    $("#filters").innerHTML = fs.map((f) => `<button data-f="${esc(f)}">${esc(f)}</button>`).join("");
+    document.querySelectorAll(".filters button").forEach((b) => (b.onclick = () => { history.replaceState(null, "", "?f=" + encodeURIComponent(b.dataset.f)); render(b.dataset.f); }));
+    const q = new URLSearchParams(location.search).get("f");
+    render(fs.includes(q) ? q : "ALL");
+  };
+
+  // ================= 슬라이더 (아임웹 슬라이더 위젯과 같은 동작) =================
+  // 가로로 밀려 넘어가는 방식(500ms ease-in-out), 5초 자동 재생, 선 화살표, 아래 진행 막대 점, 드래그/스와이프
+  function initSlider(root, slides, interval) {
+    const n = slides.length;
+    root.innerHTML = `
+      <div class="iw-slider" tabindex="0">
+        <div class="iw-track">${slides.map((s) => `
+          <div class="iw-slide">${s.image
+            ? `<picture>${s.image_mobile ? `<source media="(max-width: 960px)" srcset="${esc(s.image_mobile)}">` : ""}<img src="${esc(s.image)}" alt="${esc(s.alt)}" draggable="false"></picture>`
+            : `<div class="ph">${esc(s.alt || "IMAGE")}</div>`}
+            ${s.href ? `<a class="iw-link" href="${esc(s.href)}" aria-label="${esc(s.alt)}"></a>` : ""}</div>`).join("")}
+        </div>
+        <button class="iw-nav prev" aria-label="prev"><i class="iw-arrow"></i></button>
+        <button class="iw-nav next" aria-label="next"><i class="iw-arrow"></i></button>
+        <div class="iw-pagination">${slides.map((_, i) => `<span class="iw-dot" data-i="${i}"><b class="iw-dot-progress"></b></span>`).join("")}</div>
+      </div>`;
+    const el = $(".iw-slider", root), track = $(".iw-track", root), dots = [...root.querySelectorAll(".iw-dot")];
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cur = 0, timer = null;
+    el.style.setProperty("--duration", interval / 1000 + "s");
+    const go = (i) => {
+      cur = (i + n) % n;
+      track.style.transform = `translateX(-${cur * 100}%)`;
+      dots.forEach((d, k) => d.removeAttribute("data-state"));
+      void el.offsetWidth; // 진행 막대 애니메이션을 처음부터 다시 시작
+      dots[cur].setAttribute("data-state", "active");
+      restart();
+    };
+    const restart = () => { clearTimeout(timer); if (!reduce && n > 1) timer = setTimeout(() => go(cur + 1), interval); };
+    $(".prev", root).onclick = () => go(cur - 1);
+    $(".next", root).onclick = () => go(cur + 1);
+    dots.forEach((d) => (d.onclick = () => go(+d.dataset.i)));
+    el.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") go(cur - 1); if (e.key === "ArrowRight") go(cur + 1); });
+    // 드래그 / 스와이프
+    let sx = null, dx = 0;
+    el.addEventListener("pointerdown", (e) => { sx = e.clientX; dx = 0; });
+    window.addEventListener("pointermove", (e) => { if (sx !== null) dx = e.clientX - sx; });
+    window.addEventListener("pointerup", () => { if (sx !== null && Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1)); sx = null; });
+    document.addEventListener("visibilitychange", () => (document.hidden ? clearTimeout(timer) : restart()));
+    go(0);
+  }
+
+  // ================= 페이지별 =================
   if (page === "home") {
     const h = S.hero || {};
     $("#hero").innerHTML = `
@@ -44,11 +149,14 @@
         <div class="cta">${(h.cta || []).map((c) => `<a class="btn ${c.style}" href="${c.href}">${esc(c.label)}</a>`).join("")}</div>
       </div>`;
     $("#intro").innerHTML = `<h2>${esc(S.intro_title)}</h2>`;
-    const feat = P.filter((p) => p.featured);
-    $("#slider").innerHTML = (feat.length ? feat : P).map((p) => `<a class="slide" href="project.html?id=${encodeURIComponent(p.id)}">${thumb(p)}<div class="slide-cap">${esc(p.title_ko)}</div></a>`).join("");
-    const sl = $("#slider");
-    $("#prev").onclick = () => sl.scrollBy({ left: -sl.clientWidth * 0.6, behavior: "smooth" });
-    $("#next").onclick = () => sl.scrollBy({ left: sl.clientWidth * 0.6, behavior: "smooth" });
+    initSlider($("#slider"), S.slider || [], S.slider_interval || 5000);
+
+    const a = S.home_about || {};
+    const wm = S.watermark_image || S.logo_image;
+    $("#home-about").innerHTML = `
+      <div class="wm">${wm ? `<img src="${esc(wm)}" alt="">` : `<span>AGONG</span>`}</div>
+      <h3>${esc(a.title_ko)}</h3>
+      <p>${esc(a.body_ko)}</p>`;
     $("#gallery").innerHTML = P.map(card).join("");
   }
 
@@ -58,22 +166,8 @@
     $("#body").innerHTML = `<p>${esc(a.body_ko)}</p>${a.image ? `<img src="${esc(a.image)}" alt="">` : `<div class="ph">IMAGE</div>`}`;
   }
 
-  if (page === "art") {
-    $("#head").innerHTML = head("ART", S.art?.headline);
-    $("#gallery").innerHTML = P.filter((p) => p.category === "ART").map(card).join("");
-  }
-
-  if (page === "space") {
-    $("#head").innerHTML = head("SPACE", S.space?.headline);
-    const fs = S.space?.filters || ["ALL"];
-    const render = (f) => {
-      $("#gallery").innerHTML = P.filter((p) => f === "ALL" || p.category === f).map(card).join("");
-      document.querySelectorAll(".filters button").forEach((b) => b.classList.toggle("active", b.dataset.f === f));
-    };
-    $("#filters").innerHTML = fs.map((f) => `<button data-f="${esc(f)}">${esc(f)}</button>`).join("");
-    document.querySelectorAll(".filters button").forEach((b) => (b.onclick = () => { history.replaceState(null, "", "?f=" + encodeURIComponent(b.dataset.f)); render(b.dataset.f); }));
-    render(new URLSearchParams(location.search).get("f") || "ALL");
-  }
+  if (page === "art") filteredList(S.art || {}, "ART");
+  if (page === "space") filteredList(S.space || {}, "SPACE");
 
   if (page === "story") {
     $("#head").innerHTML = head("STORY", "Stories of art and care.");
@@ -87,13 +181,14 @@
     if (p) {
       document.title = `${p.title_ko} — ${S.name}`;
       const imgs = [p.image, ...(p.images || [])].filter(Boolean);
+      const inArt = (S.art?.filters || []).includes(p.category);
       $("#detail").innerHTML = `
         <div class="cat">${esc(p.category)}</div>
         <h1>${esc(p.title_ko)}</h1>
         <div class="yr">${esc(p.title_en)} · ${esc(p.year)}</div>
         <div class="desc">${esc(p.desc_ko)}</div>
         <div class="imgs">${imgs.length ? imgs.map((i) => `<img src="${esc(i)}" alt="">`).join("") : `<div class="ph">IMAGE</div>`}</div>
-        <a class="back" href="space.html">← BACK TO SPACE</a>`;
+        <a class="back" href="${inArt ? "art.html" : "space.html"}">← BACK TO ${inArt ? "ART" : "SPACE"}</a>`;
     }
   }
 
@@ -113,21 +208,23 @@
       });
     }
   }
-})();
 
-// ---- 스크롤 등장 효과 (IntersectionObserver) ----
-(function () {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
-  const targets = document.querySelectorAll(
-    ".intro h2, .slider-wrap, .masonry .card, .page-head, .filters, .about-body > *, .story-item, .contact-wrap > *, .detail > *"
-  );
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-  }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
-  targets.forEach((el, i) => {
-    el.classList.add("reveal");
-    if (el.matches(".slider-wrap")) el.classList.add("fade");
-    if (el.matches(".masonry .card")) el.style.transitionDelay = (Array.prototype.indexOf.call(el.parentNode.children, el) % 3) * 0.12 + "s";
-    io.observe(el);
-  });
+  // ================= 스크롤 등장 효과 (IntersectionObserver) =================
+  let io = null;
+  function initReveal() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    io = io || new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    document.querySelectorAll(
+      ".intro h2, .slider-wrap, .home-about, .masonry .card, .page-head, .filters, .about-body > *, .story-item, .contact-wrap > *, .detail > *"
+    ).forEach((el) => {
+      if (el.classList.contains("reveal")) return;
+      el.classList.add("reveal");
+      if (el.matches(".slider-wrap")) el.classList.add("fade");
+      if (el.matches(".masonry .card")) el.style.transitionDelay = (Array.prototype.indexOf.call(el.parentNode.children, el) % 3) * 0.12 + "s";
+      io.observe(el);
+    });
+  }
+  initReveal();
 })();

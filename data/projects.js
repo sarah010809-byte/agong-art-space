@@ -1,11 +1,11 @@
 // 프로젝트(작업) 목록 — SPACE / ART / STORY 페이지와 홈 갤러리에 쓰입니다.
-// category: "ART" | "SPACE" | "EXHIBITION" | "ART THERAPY"
+// category: ART 페이지 → "EXHIBITION" | "ARTWORK",  SPACE 페이지 → "HEALING SPACE" | "LIVING SPACE" | "ART SPACE"
 // image가 비어 있으면 회색 자리표시 블록이 보입니다. (사진은 구글드라이브에서 받아 images/uploads/ 에 넣고 경로만 적기)
 // 아래는 샘플입니다. 실제 자료가 오면 교체하세요.
 window.PROJECTS = [
   {
     id: "sample-space-01",
-    category: "SPACE",
+    category: "HEALING SPACE",
     year: "2026",
     title_ko: "샘플 공간 프로젝트 1",
     title_en: "Sample Space Project 1",
@@ -27,7 +27,7 @@ window.PROJECTS = [
   },
   {
     id: "sample-therapy-01",
-    category: "ART THERAPY",
+    category: "LIVING SPACE",
     year: "2025",
     title_ko: "샘플 예술치유 프로그램 1",
     title_en: "Sample Art Therapy 1",
@@ -38,7 +38,7 @@ window.PROJECTS = [
   },
   {
     id: "sample-art-01",
-    category: "ART",
+    category: "ARTWORK",
     year: "2025",
     title_ko: "샘플 작품 1",
     title_en: "Sample Artwork 1",
@@ -49,7 +49,7 @@ window.PROJECTS = [
   },
   {
     id: "sample-space-02",
-    category: "SPACE",
+    category: "ART SPACE",
     year: "2025",
     title_ko: "샘플 공간 프로젝트 2",
     title_en: "Sample Space Project 2",
