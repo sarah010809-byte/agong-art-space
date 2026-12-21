@@ -5,6 +5,7 @@
   const P = window.PROJECTS || [];
   const ST = window.STORIES || [];
   const page = document.body.dataset.page;
+  let io = null; // 스크롤 등장 효과 관찰자 (initReveal 에서 생성)
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const file = location.pathname.split("/").pop() || "index.html";
@@ -44,10 +45,15 @@
   $("#menuClose").addEventListener("click", () => setMenu(false));
   backdrop.addEventListener("click", () => setMenu(false));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
-  // ART / SPACE 는 눌러서 하위 메뉴를 펼침 (하위 항목을 눌러야 이동)
-  panel.querySelectorAll(".has-sub > a").forEach((a) =>
-    a.addEventListener("click", (e) => { e.preventDefault(); a.parentElement.classList.toggle("open"); })
+  // ART / SPACE: 글자를 누르면 그 페이지로 이동, 화살표를 누르면 하위 메뉴만 펼침/접힘
+  panel.querySelectorAll(".has-sub > a .caret").forEach((c) =>
+    c.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); c.closest(".has-sub").classList.toggle("open"); })
   );
+  // 지금 보고 있는 메뉴(또는 하위 항목이 가리키는 곳)는 펼쳐 둠
+  panel.querySelectorAll(".has-sub").forEach((li) => {
+    const here = file + location.search;
+    if (li.querySelector(":scope > a.current") || [...li.querySelectorAll(".depth-2 a")].some((a) => a.getAttribute("href") === here)) li.classList.add("open");
+  });
 
   // ================= 푸터 =================
   const F = S.footer || {};
@@ -67,7 +73,7 @@
     </div>`;
 
   // ================= 공통 조각 =================
-  const thumb = (p) => (p.image ? `<img src="${esc(p.image)}" alt="${esc(p.title_ko)}" loading="lazy">` : `<div class="ph">${esc(p.title_en || p.title_ko)}</div>`);
+  const thumb = (p) => ((p.image || (p.images || [])[0]) ? `<img src="${esc(p.image || p.images[0])}" alt="${esc(p.title_ko)}" loading="lazy">` : `<div class="ph">${esc(p.title_en || p.title_ko)}</div>`);
   // 마우스를 올리면 어두운 막과 제목이 나타남 (아임웹 갤러리와 동일), 터치 기기에서는 제목을 아래에 표시
   const card = (p) => `
     <a class="card" href="project.html?id=${encodeURIComponent(p.id)}">
@@ -77,21 +83,45 @@
     </a>`;
   const head = (kicker, title) => `<div class="page-head"><div class="kicker">${esc(kicker)}</div><h1>${esc(title)}</h1></div>`;
 
-  // 필터 있는 목록 페이지 (ART / SPACE)
-  const filteredList = (conf, kicker) => {
-    $("#head").innerHTML = head(kicker, conf.headline);
-    const fs = conf.filters || ["ALL"];
-    const allowed = fs.filter((f) => f !== "ALL");
-    const base = P.filter((p) => allowed.includes(p.category));
+  const nl = (t) => esc(t).replace(/\n/g, "<br>");
+  // 아임웹 Projects 머리글: 왼쪽 큰 제목, 오른쪽 이탤릭 문구
+  const projHead = (title, tagline) => `<div class="proj-head"><h1>${esc(title)}</h1><p>${nl(tagline)}</p></div>`;
+
+  // SPACE 페이지: 위쪽 탭 + 한 줄에 프로젝트 하나 (왼쪽 글, 오른쪽 사진 3장)
+  const projectList = (conf) => {
+    $("#head").innerHTML = projHead(conf.title, conf.tagline);
+    const tabs = conf.filters || ["ALL"];
+    const params = new URLSearchParams(location.search);
+    const g = params.get("g"); // 메뉴 하위 항목(category)으로 들어온 경우
+    const row = (p) => {
+      const imgs = (p.images && p.images.length ? p.images : [null, null, null]).map((src) => (src ? `<img src="${esc(src)}" alt="${esc(p.title_ko)}" loading="lazy">` : `<div class="ph"></div>`)).join("");
+      return `<article class="proj-item">
+        <div class="proj-text">
+          <span class="year">${esc(p.year)}</span>
+          <h2>${esc(p.title_ko)}</h2>
+          <span class="en">${esc(p.title_en)}</span>
+          <p>${nl(p.desc_ko)}</p>
+          <a class="more" href="project.html?id=${encodeURIComponent(p.id)}">VIEW MORE →</a>
+        </div>
+        <div class="proj-images">${imgs}</div>
+      </article>`;
+    };
     const render = (f) => {
-      $("#gallery").innerHTML = base.filter((p) => f === "ALL" || p.category === f).map(card).join("");
-      document.querySelectorAll(".filters button").forEach((b) => b.classList.toggle("active", b.dataset.f === f));
+      const list = P.filter((p) => (!g || p.category === g) && (f === "ALL" || p.filter === f));
+      $("#list").innerHTML = list.length ? list.map(row).join("") : `<p class="proj-empty">등록된 프로젝트가 없습니다.</p>`;
+      document.querySelectorAll(".proj-filters button").forEach((b) => b.classList.toggle("active", b.dataset.f === f));
       initReveal();
     };
-    $("#filters").innerHTML = fs.map((f) => `<button data-f="${esc(f)}">${esc(f)}</button>`).join("");
-    document.querySelectorAll(".filters button").forEach((b) => (b.onclick = () => { history.replaceState(null, "", "?f=" + encodeURIComponent(b.dataset.f)); render(b.dataset.f); }));
-    const q = new URLSearchParams(location.search).get("f");
-    render(fs.includes(q) ? q : "ALL");
+    $("#filters").innerHTML = tabs.map((f) => `<button type="button" data-f="${esc(f)}">${esc(f)}</button>`).join("");
+    document.querySelectorAll(".proj-filters button").forEach((b) => (b.onclick = () => render(b.dataset.f)));
+    render("ALL");
+  };
+
+  // ART 페이지: 제목·문구, 사진 2장(왼쪽 1/3, 오른쪽 2/3)과 설명
+  const artPage = (a) => {
+    $("#head").innerHTML = projHead(a.title, a.tagline);
+    const pic = (o, cls) => `<figure class="${cls}">${o.image ? `<img src="${esc(o.image)}" alt="">` : `<div class="ph"></div>`}<figcaption>${nl(o.caption)}</figcaption></figure>`;
+    $("#feature").innerHTML = `<div class="art-feature">${pic(a.left || {}, "af-left")}${pic(a.right || {}, "af-right")}</div>`;
   };
 
   // ================= 슬라이더 (아임웹 슬라이더 위젯과 같은 동작) =================
@@ -166,8 +196,8 @@
     $("#body").innerHTML = `<p>${esc(a.body_ko)}</p>${a.image ? `<img src="${esc(a.image)}" alt="">` : `<div class="ph">IMAGE</div>`}`;
   }
 
-  if (page === "art") filteredList(S.art || {}, "ART");
-  if (page === "space") filteredList(S.space || {}, "SPACE");
+  if (page === "art") artPage(S.art || {});
+  if (page === "space") projectList(S.space || {});
 
   if (page === "story") {
     $("#head").innerHTML = head("STORY", "Stories of art and care.");
@@ -181,7 +211,7 @@
     if (p) {
       document.title = `${p.title_ko} — ${S.name}`;
       const imgs = [p.image, ...(p.images || [])].filter(Boolean);
-      const inArt = (S.art?.filters || []).includes(p.category);
+      const inArt = false;
       $("#detail").innerHTML = `
         <div class="cat">${esc(p.category)}</div>
         <h1>${esc(p.title_ko)}</h1>
@@ -210,14 +240,13 @@
   }
 
   // ================= 스크롤 등장 효과 (IntersectionObserver) =================
-  let io = null;
   function initReveal() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
     io = io || new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
     }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
     document.querySelectorAll(
-      ".intro h2, .slider-wrap, .home-about, .masonry .card, .page-head, .filters, .about-body > *, .story-item, .contact-wrap > *, .detail > *"
+      ".intro h2, .slider-wrap, .home-about, .masonry .card, .page-head, .proj-head, .proj-filters, .proj-item, .af-left, .af-right, .about-body > *, .story-item, .contact-wrap > *, .detail > *"
     ).forEach((el) => {
       if (el.classList.contains("reveal")) return;
       el.classList.add("reveal");

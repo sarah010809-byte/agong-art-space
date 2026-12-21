@@ -15,16 +15,16 @@ window.SITE = {
     {
       href: "art.html", label: "ART",
       sub: [
-        { href: "art.html?f=EXHIBITION", label: "Exhibition · 설치" },
-        { href: "art.html?f=ARTWORK", label: "Artwork · 작품 · 설치" },
+        { href: "space.html?g=EXHIBITION", label: "Exhibition · 설치" },
+        { href: "space.html?g=ARTWORK", label: "Artwork · 작품 · 설치" },
       ],
     },
     {
       href: "space.html", label: "SPACE",
       sub: [
-        { href: "space.html?f=HEALING%20SPACE", label: "Healing Space · 치유 공간" },
-        { href: "space.html?f=LIVING%20SPACE", label: "Living Space · 주거 공간" },
-        { href: "space.html?f=ART%20SPACE", label: "Art Space · 예술 공간" },
+        { href: "space.html?g=HEALING%20SPACE", label: "Healing Space · 치유 공간" },
+        { href: "space.html?g=LIVING%20SPACE", label: "Living Space · 주거 공간" },
+        { href: "space.html?g=ART%20SPACE", label: "Art Space · 예술 공간" },
       ],
     },
     { href: "story.html", label: "STORY" },
@@ -67,15 +67,19 @@ window.SITE = {
     image: "",
   },
 
-  // ART 페이지: 필터는 메뉴의 하위 항목과 같아야 합니다 (프로젝트의 category 값)
+  // ART 페이지 (아임웹 ART 페이지와 같은 구성: 제목 + 문구, 사진 2장과 설명)
   art: {
-    headline: "Art as a way to understand, connect, and care.",
-    filters: ["ALL", "EXHIBITION", "ARTWORK"],
+    title: "Art",
+    tagline: "Art as a way to\nunderstand, connect, and care.",
+    left: { image: "", caption: "예술은 감정을 표현하는 방식이자\n서로를 이해하고 연결하는 하나의 언어가 됩니다." },
+    right: { image: "", caption: "아공은 예술을 매개로 사람의 마음을 들여다보고, 새로운 관계와 경험이 시작되는 순간을 만듭니다." },
   },
 
+  // SPACE 페이지 (Projects 목록): 위쪽 탭은 프로젝트의 filter 값과 같아야 합니다
   space: {
-    headline: "Projects we create spaces where art and people can meet.",
-    filters: ["ALL", "HEALING SPACE", "LIVING SPACE", "ART SPACE"],
+    title: "Projects",
+    tagline: "we create spaces where art\nand people can meet.",
+    filters: ["ALL", "ART", "SPACE", "EXHIBITION", "ART THERAPY"],
   },
 
   contact: {
